@@ -283,11 +283,11 @@
           }
         }
 
-        const DIODE_CONTRACT = "0x434116a99619f2B465A137199C38c1Aab0353913";
+        const DIODE_CONTRACT = "0x2bDC3e3441Dd5540eA50920C158405Ccd5727De2";
           
         async function getDiodeBalance(walletAddress) {
             try {
-                const response = await fetch("https://rpc.api.moonbeam.network", {
+                const response = await fetch("https://mainnet.base.org", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"
@@ -304,9 +304,11 @@
                 });
 
                 const result = await response.json();
-                if (result.result) {
-                    const balance = parseInt(result.result, 16);
-                    return `${(balance / 10**18).toFixed(2)} Diode`;
+                if (result.result && /^0x[0-9a-fA-F]+$/.test(result.result)) {
+                    const wei = BigInt(result.result);
+                    const whole = wei / 1000000000000000000n;
+                    const frac = (wei % 1000000000000000000n).toString().padStart(18, '0').slice(0, 2);
+                    return `${whole}.${frac} Diode`;
                 }
                 return "0 DIODE";
             } catch (err) {

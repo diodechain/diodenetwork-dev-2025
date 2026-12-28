@@ -9,7 +9,7 @@
                 style="width: 600px; background-color: aliceblue; border: 3px solid gray; border-radius: 15px; margin: 2em auto auto auto; padding: 1em;">
                 <div class="box-header">
                     <h3 class="box-title">Diode L1 => Base</h3>
-                    <p v-if="!bridgeEnabled" style="color: #b45309; font-weight: 600;">Diode L1 → Base bridging is pending L1 activation.</p>
+                    <p v-if="bridgeEnabled === false" style="color: #b45309; font-weight: 600;">Diode L1 → Base bridging is pending L1 activation.</p>
                 </div>
 
                 <!-- Form showing Diode -> Base and allow to enter amount -->
@@ -34,7 +34,7 @@
                         </div>
                     </div>
                     
-                    <button v-if="enabled" v-on:click="bridge()" class="button" :disabled="pending || !bridgeEnabled" style="display: flex; align-items: center;">
+                    <button v-if="enabled" v-on:click="bridge()" class="button" :disabled="pending || bridgeEnabled !== true" style="display: flex; align-items: center;">
                         <span v-if="txStep == 0">Bridge</span>
                         <span v-else-if="txStep == 1">Signing</span>
                         <span v-else-if="txStep == 2">Confirming</span>
@@ -85,7 +85,7 @@
 
                 <div v-if="txStep == 4" class="box"
                     style="width: 600px; background-color: aliceblue; border: 3px solid gray; border-radius: 15px; margin: 2em auto auto auto; padding: 1em;">
-                    <a :href="'https://basescan.org/token/0x2bDC3e3441Dd5540eA50920C158405Ccd5727De2?a=' + this.tx[1]">See on Basescan</a>
+                    <a v-if="this.tx && this.tx[1]" :href="'https://basescan.org/token/0x2bDC3e3441Dd5540eA50920C158405Ccd5727De2?a=' + this.tx[1]">See on Basescan</a>
                 </div>
             </div>
         </div>
@@ -110,7 +110,8 @@ var Bridge = Vue.component("bridge", {
             txStep: 0,
             txPending: 50,
             txSender: "(loading)",
-            bridgeEnabled: false
+            tx: null,
+            bridgeEnabled: null
         };
     },
 
@@ -153,23 +154,25 @@ var Bridge = Vue.component("bridge", {
                 );
             } catch (err) {
                 console.warn("Failed to check enabledChains(8453):", err);
-                this.bridgeEnabled = false;
+                this.bridgeEnabled = null;
+                setTimeout(() => { this.checkBridgeEnabled(); }, 5000);
             }
         },
         async updateTxid(txid) {
             this.txBlock = null;
             this.txSender = "(loading)";
             this.txStep = 0;
-            this.txsLength = await async_call(bridgeOutMethods["txsLength"], "0x2c303A315a1Ee4c377E28121BaF30146e229731b", [8453]);
+            this.txsLength = Number(await async_call(bridgeOutMethods["txsLength"], "0x2c303A315a1Ee4c377E28121BaF30146e229731b", [8453]));
 
             if (txid == null) return;
-            if (txid >= this.txsLength) {
+            const txidNum = Number(txid);
+            if (!Number.isFinite(txidNum) || txidNum < 0 || txidNum >= this.txsLength) {
                 this.error = "Invalid bridge transaction number";
                 return;
             }
 
             this.txStep = 2;
-            this.tx = await async_call(bridgeOutMethods["txsAt"], "0x2c303A315a1Ee4c377E28121BaF30146e229731b", [8453, txid]);
+            this.tx = await async_call(bridgeOutMethods["txsAt"], "0x2c303A315a1Ee4c377E28121BaF30146e229731b", [8453, txidNum]);
             this.txBlock = Number(this.tx[4]);
             this.txSender = this.tx[0];
             this.currentBlock = await web3.eth.getBlockNumber();
@@ -184,9 +187,9 @@ var Bridge = Vue.component("bridge", {
             this.txPending = "~" + Math.floor(txPending * 12 / 60) + " minutes";
             console.log("currentBlock", this.currentBlock, "txBlock", this.txBlock, "txPending", this.txPending);
 
-            let baseLen = await this.callBridge("inTxsLength", [15]);
-            if (baseLen > this.txid) {
-                let baseTx = await this.callBridge("inTxsAt", [15, this.txid]);
+            let baseLen = Number(await this.callBridge("inTxsLength", [15]));
+            if (baseLen > Number(this.txid)) {
+                let baseTx = await this.callBridge("inTxsAt", [15, Number(this.txid)]);
                 console.log(baseTx.historyHash, this.tx[5]);
                 if (baseTx.historyHash == this.tx[5]) {
                     this.txStep = 4;
@@ -210,8 +213,10 @@ var Bridge = Vue.component("bridge", {
         },
 
         async doBridge() {
-            if (!this.bridgeEnabled) {
-                this.error = "Diode L1 → Base bridging is pending L1 activation.";
+            if (this.bridgeEnabled !== true) {
+                this.error = this.bridgeEnabled === false
+                    ? "Diode L1 → Base bridging is pending L1 activation."
+                    : "Still checking Diode L1 bridge status. Please try again in a moment.";
                 return;
             }
             if (this.amount < 0.1) {

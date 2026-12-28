@@ -191,7 +191,7 @@
                     </tr>
                     <tr v-for="fleet in traffic['fleets'] ">
                         <td>
-                            <a :href="'https://moonscan.io/address/' + fleet['fleet']" target="_blank"><% fleet['fleet'].substring(0,10) %></a>
+                            <a :href="'https://basescan.org/address/' + fleet['fleet']" target="_blank"><% fleet['fleet'].substring(0,10) %></a>
                         </td>
                         <td>
                             <% number(fleet.total_tickets) %>
@@ -222,7 +222,7 @@
                     </tr>
                     <tr v-for="fleet in prev_traffic['fleets'] ">
                         <td>
-                            <a :href="'https://moonscan.io/address/' + fleet['fleet']" target="_blank"><% fleet['fleet'].substring(0,10) %></a>
+                            <a :href="'https://basescan.org/address/' + fleet['fleet']" target="_blank"><% fleet['fleet'].substring(0,10) %></a>
                         </td>
                         <td>
                             <% number(fleet.total_tickets) %>
@@ -370,18 +370,19 @@ var DiodeNode = Vue.component("diode_node", {
             }
 
             let traffic = this.connectivity ? await web3.eth.traffic(nodeid, 8453) : null;
-            if (traffic) {
+            if (traffic && traffic["epoch"] != null) {
                 this.traffic = traffic;
             } else {
                 this.traffic = 'unable to load';
             }
 
-            let prev_traffic = this.connectivity ? await web3.eth.traffic2(nodeid, 8453, this.number(this.traffic["epoch"]) - 1) : null;
+            let prev_traffic = (this.connectivity && traffic && traffic["epoch"] != null)
+                ? await web3.eth.traffic2(nodeid, 8453, this.number(traffic["epoch"]) - 1)
+                : null;
             if (prev_traffic) {
                 this.prev_traffic = prev_traffic;
             } else {
                 this.prev_traffic = null;
-                return;
             }
 
             let usageHistory = this.connectivity ? Object.entries(await web3.eth.usageHistory(nodeid, from, to, 60 * 5)).sort() : null;
