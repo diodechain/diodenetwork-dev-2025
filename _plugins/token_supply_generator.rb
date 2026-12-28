@@ -49,8 +49,8 @@ module Jekyll
       require 'uri'
 
       begin
-        # RPC call to Moonbeam Network
-        uri = URI('https://rpc.api.moonbeam.network')
+        # RPC call to Base Mainnet
+        uri = URI('https://mainnet.base.org')
         http = Net::HTTP.new(uri.host, uri.port)
         http.use_ssl = true
 
@@ -63,7 +63,7 @@ module Jekyll
           method: "eth_call",
           params: [
             {
-              to: "0x434116a99619f2B465A137199C38c1Aab0353913",
+              to: "0x2bDC3e3441Dd5540eA50920C158405Ccd5727De2",
               data: "0x18160ddd"  # totalSupply() selector
             },
             "latest"

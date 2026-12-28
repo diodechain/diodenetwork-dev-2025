@@ -39,8 +39,7 @@
         let app = {};
         let web3 = NewWeb3('wss://prenet.diode.io:8443/ws');
         let web3_subscriptions = [];
-        let url = "wss://moonbeam.api.onfinality.io/ws?apikey=49e8baf7-14c3-4d0f-916a-94abf1c4c14a";
-        let moonbeam = new Web3(url);
+        let baseWeb3 = new Web3(new Web3.providers.HttpProvider("https://mainnet.base.org"));
 
         function subscribe(event, callback) {
             web3_subscriptions.push([event, callback])

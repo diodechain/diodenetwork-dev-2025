@@ -71,7 +71,7 @@
                     </div>
                     <div class="doclet">
                         <h2>Balance</h2>
-                        <div class="link"><a target="_blank" :href="'https://moonscan.io/token/0x434116a99619f2B465A137199C38c1Aab0353913?a=' + nodeid" class="no-decoration">
+                        <div class="link"><a target="_blank" :href="'https://basescan.org/token/0x2bDC3e3441Dd5540eA50920C158405Ccd5727De2?a=' + nodeid" class="no-decoration">
                             <% balance %>
                         </a></div>
                     </div>
@@ -369,14 +369,14 @@ var DiodeNode = Vue.component("diode_node", {
                 this.name = extra["name"] || 'unable to load';
             }
 
-            let traffic = this.connectivity ? await web3.eth.traffic(nodeid, 1284) : null;
+            let traffic = this.connectivity ? await web3.eth.traffic(nodeid, 8453) : null;
             if (traffic) {
                 this.traffic = traffic;
             } else {
                 this.traffic = 'unable to load';
             }
 
-            let prev_traffic = this.connectivity ? await web3.eth.traffic2(nodeid, 1284, this.number(this.traffic["epoch"]) - 1) : null;
+            let prev_traffic = this.connectivity ? await web3.eth.traffic2(nodeid, 8453, this.number(this.traffic["epoch"]) - 1) : null;
             if (prev_traffic) {
                 this.prev_traffic = prev_traffic;
             } else {
