@@ -49,10 +49,12 @@ module Jekyll
       require 'uri'
 
       begin
-        # RPC call to Moonbeam Network
-        uri = URI('https://rpc.api.moonbeam.network')
+        # RPC call to Base Mainnet
+        uri = URI('https://mainnet.base.org')
         http = Net::HTTP.new(uri.host, uri.port)
         http.use_ssl = true
+        http.open_timeout = 10
+        http.read_timeout = 10
 
         request = Net::HTTP::Post.new(uri)
         request['Content-Type'] = 'application/json'
@@ -63,7 +65,7 @@ module Jekyll
           method: "eth_call",
           params: [
             {
-              to: "0x434116a99619f2B465A137199C38c1Aab0353913",
+              to: "0x2bDC3e3441Dd5540eA50920C158405Ccd5727De2",
               data: "0x18160ddd"  # totalSupply() selector
             },
             "latest"
@@ -75,28 +77,19 @@ module Jekyll
         
         if response.code == '200'
           result = JSON.parse(response.body)
-          if result['result']
-            # Convert from wei to tokens (divide by 10^18)
-            total_supply_wei = result['result'].to_i(16)
-            total_supply_tokens = total_supply_wei.to_f / (10 ** 18)
-            # Format to exactly 18 decimal places, preserving blockchain precision
-            formatted = sprintf("%.18f", total_supply_tokens)
-            # Ensure exactly 18 decimal places by padding with zeros if needed
-            parts = formatted.split('.')
-            if parts.length == 2
-              decimal_part = parts[1].ljust(18, '0')[0, 18]
-              return "#{parts[0]}.#{decimal_part}"
-            else
-              return formatted + ".000000000000000000"
-            end
+          hex = result['result']
+          if result['error'].nil? && hex.is_a?(String) && hex.match?(/\A0x[0-9a-fA-F]+\z/)
+            total_supply_wei = hex.to_i(16)
+            whole, frac = total_supply_wei.divmod(10 ** 18)
+            return "#{whole}.#{frac.to_s.rjust(18, '0')}"
           end
         end
         
-        # Fallback value if RPC call fails
-        "10404696.000000000000000000"
+        # Fallback value if RPC call fails (verified Base totalSupply baseline)
+        "10380676.366537582412598643"
       rescue => e
         puts "Warning: Failed to fetch total supply: #{e.message}"
-        "10404696.000000000000000000"
+        "10380676.366537582412598643"
       end
     end
   end
